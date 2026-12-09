@@ -1,0 +1,30 @@
+BSM 461 · B231210075 · Web logları
+Kırılma deneyi ve gözlemler
+
+1. Spark durursa anlık hesaplar güncellenmez. Kontrollü deneyde Spark
+   durduruldu, Kafka'ya 1.500 olay üretildi ve Spark aynı kayıt noktasından
+   yeniden başlatıldı. 21. işlem turunda Spark 1.504 Kafka mesajı okudu.
+   Tur 5.137 ms sürdü. Ölçülen en yüksek bölüm birikmesi ve watermark
+   nedeniyle atılan kayıt sayısı sıfırdı. 5.137 ms, yeniden başlatma dahil
+   toplam kesinti süresi değil, işlem turunun süresidir.
+   Kanıt: kirilma-akis.txt, batch 21.
+   Üretimde: akışın durduğunu izlemek, işi otomatik yeniden başlatmak ve
+   Kafka saklama süresini beklenen kesinti süresine göre belirlemek.
+
+2. Trafik yükselirse Spark işlem aralığına yetişemeyebilir ve Kafka'da
+   işlenmemiş kayıt birikebilir. Ölçülen 50 ve 500 log/s denemelerinde
+   sırasıyla 1.504 ve 15.025 Kafka mesajı okundu. En uzun işlem turları
+   sırasıyla 5.439 ve 2.687 ms sürdü. Ölçülen bölüm birikmesi sıfırdı.
+   İlk ölçüm kayıt noktası yüklenen açılış turunu içeriyor. Bu deneyler
+   kapasite sınırına ulaşıldığını göstermiyor.
+   Kanıt: kirilma-akis.txt, batch 6–9 ve 11–14.
+   Üretimde: işlem süresini ve bölüm başına birikmeyi izlemek, kapasiteyi
+   kademeli yük testiyle belirlemek.
+
+3. Watermark fazla kısa tutulursa geç gelen kayıt kapanan pencereye
+   eklenmez. Kontrollü deneyde iki dakika geriden gelen kayıt 1 dakikalık
+   ayarda atıldı, 3 dakikalık ayarda sayıldı. Eski pencere sayımı sırasıyla
+   1 ve 2 oldu. Bu gözlem deneydeki kayıt sırası ve zamanları için geçerli.
+   Kanıt: watermark-deneyi.txt.
+   Üretimde: geç kayıt sayısını izlemek, gecikme dağılımına göre ayarı
+   belirlemek ve gerektiğinde saklanan ham veriden yeniden hesaplamak.

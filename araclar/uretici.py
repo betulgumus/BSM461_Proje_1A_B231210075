@@ -311,6 +311,7 @@ def akis(a, olay, anahtar, r):
 
 def toplu(a, olay, r):
     istemci = s3()
+    onek = f"{a.sablon}-{a.grup}" if a.ayri_grup else a.sablon
     gun_sayisi = a.gun
     bitis = datetime.now(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
     gunler = [bitis - timedelta(days=g) for g in range(gun_sayisi, 0, -1)]
@@ -321,19 +322,21 @@ def toplu(a, olay, r):
     adetler[-1] += a.toplu - sum(adetler)                              # kalan son güne
     saat_ag = saat_agirlik(a.sablon, g)
     toplam = tekrar = 0
-    eski = [o["Key"] for sayfa in istemci.get_paginator("list_objects_v2").paginate(Bucket="ham", Prefix=a.sablon + "/")
+    eski = [o["Key"] for sayfa in istemci.get_paginator("list_objects_v2").paginate(Bucket="ham", Prefix=onek + "/")
             for o in sayfa.get("Contents", [])]
+    if eski and a.ayri_grup and not a.ekle:
+        raise SystemExit(f"s3://ham/{onek}/ zaten dolu; mevcut grup verisi korundu.")
     if eski and not a.ekle:                       # aynı komut iki kez çalışınca veri ikiye katlanmasın
         for k in range(0, len(eski), 1000):
             istemci.delete_objects(Bucket="ham", Delete={"Objects": [{"Key": x} for x in eski[k:k + 1000]]})
-        print(f"  s3://ham/{a.sablon}/ altındaki eski {len(eski)} dosya silindi (üstüne eklemek için: --ekle)")
+        print(f"  s3://ham/{onek}/ altındaki eski {len(eski)} dosya silindi (üstüne eklemek için: --ekle)")
     if a.sablon == "satis":                                             # şablon 2: başlangıç stoğu
         stok = "urun_id,baslangic_stok\n" + "".join(f"{u},{m}\n" for u, m in baslangic_stok(a.grup).items())
         istemci.put_object(Bucket="ham", Key="satis_baslangic_stok.csv", Body=stok.encode("utf-8"))
         print("  s3://ham/satis_baslangic_stok.csv  (500 ürünün başlangıç stoğu)")
     for ad, satir in olay.boyutlar.items():                            # küçük boyut tabloları (join için)
-        istemci.put_object(Bucket="ham", Key=f"boyut/{a.sablon}/{ad}", Body=("\n".join(satir) + "\n").encode("utf-8"))
-        print(f"  s3://ham/boyut/{a.sablon}/{ad}  ({len(satir) - 1} satır · boyut tablosu)")
+        istemci.put_object(Bucket="ham", Key=f"boyut/{onek}/{ad}", Body=("\n".join(satir) + "\n").encode("utf-8"))
+        print(f"  s3://ham/boyut/{onek}/{ad}  ({len(satir) - 1} satır · boyut tablosu)")
     for gun, adet in zip(gunler, adetler):
         satirlar = []
         while len(satirlar) < adet:
@@ -347,7 +350,7 @@ def toplu(a, olay, r):
             if r.random() < a.tekrar_orani:                             # aynı olay ikinci kez
                 satirlar.append(satirlar[-1])
                 tekrar += 1
-        anahtar = f"{a.sablon}/tarih={gun:%Y-%m-%d}/parca-{uuid.uuid4().hex[:8]}.jsonl"
+        anahtar = f"{onek}/tarih={gun:%Y-%m-%d}/parca-{uuid.uuid4().hex[:8]}.jsonl"
         istemci.put_object(Bucket="ham", Key=anahtar, Body=("\n".join(satirlar) + "\n").encode("utf-8"))
         toplam += len(satirlar)
         print(f"  s3://ham/{anahtar}  ({len(satirlar):,} olay)".replace(",", "."))
@@ -363,6 +366,7 @@ if __name__ == "__main__":
     ap.add_argument("--toplu", type=int, default=0, help="toplu: S3'e yazılacak olay sayısı")
     ap.add_argument("--gun", type=int, default=7, help="toplu: kaç günlük geçmiş (varsayılan 7)")
     ap.add_argument("--grup", default=None, help="grup kodu: üyelerin en küçük öğrenci numarası (verinizi belirler)")
+    ap.add_argument("--ayri-grup", action="store_true", help="Toplu log verisini log-GRUP yoluna yaz.")
     ap.add_argument("--gec-orani", type=float, default=None, help="geç olay oranı (varsayılan: senaryo kartınızdaki)")
     ap.add_argument("--gec-en-fazla-dk", type=int, default=None, help="geç olay en fazla kaç dk (varsayılan: senaryo kartı)")
     ap.add_argument("--acks", default="all", choices=["0", "1", "all"], help="akış: üretici onayı (varsayılan all)")
@@ -372,6 +376,8 @@ if __name__ == "__main__":
     ap.add_argument("--tekrar-orani", type=float, default=0.002, help="iki kez gönderilen olay oranı")
     ap.add_argument("--tohum", type=int, default=None, help="rastgelelik tohumu (varsayılan: grup kodundan)")
     a = ap.parse_args()
+    if a.ayri_grup and (a.sablon != "log" or a.toplu <= 0 or not a.grup):
+        ap.error("--ayri-grup icin log sablonu, --toplu ve --grup gerekli.")
     if not a.grup:
         print("⚠️  --grup verilmedi: ÖRNEK veri üretiliyor. Projede kendi grup kodunuzu kullanın.")
     a.grup = normalle(a.grup)

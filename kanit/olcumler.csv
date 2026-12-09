@@ -1,0 +1,37 @@
+bolum,olcum,veri,tekrar,deger,birim,kanit
+Z1,Ham JSONL hacmi,B231210075,1,18003957,bayt,web_log_olcek.py terminal çıktısı
+Z1,Ortalama ham kayıt boyutu,B231210075,1,180.04,bayt,web_log_olcek.py terminal çıktısı
+Z2,Temiz JSON boyutu,B231210075,1,16961163,bayt,web_log_bicim_olcumu.py terminal çıktısı
+Z2,Temiz Parquet boyutu,B231210075,1,2493205,bayt,web_log_bicim_olcumu.py terminal çıktısı
+Z2,JSON 5xx sorgusu,B231210075,1,0.276,s,web_log_bicim_olcumu.py terminal çıktısı
+Z2,JSON 5xx sorgusu,B231210075,2,0.229,s,web_log_bicim_olcumu.py terminal çıktısı
+Z2,JSON 5xx sorgusu,B231210075,3,0.201,s,web_log_bicim_olcumu.py terminal çıktısı
+Z2,Parquet 5xx sorgusu,B231210075,1,0.578,s,web_log_bicim_olcumu.py terminal çıktısı
+Z2,Parquet 5xx sorgusu,B231210075,2,0.359,s,web_log_bicim_olcumu.py terminal çıktısı
+Z2,Parquet 5xx sorgusu,B231210075,3,0.282,s,web_log_bicim_olcumu.py terminal çıktısı
+Z3,Kafka bölüm 0,B231210075 ilk canlı deneme,1,218,mesaj,web_log_kafka_sayim.py terminal çıktısı
+Z3,Kafka bölüm 1,B231210075 ilk canlı deneme,1,236,mesaj,web_log_kafka_sayim.py terminal çıktısı
+Z3,Kafka bölüm 2,B231210075 ilk canlı deneme,1,442,mesaj,web_log_kafka_sayim.py terminal çıktısı
+Z3,Kafka bölüm 3,B231210075 ilk canlı deneme,1,608,mesaj,web_log_kafka_sayim.py terminal çıktısı
+Z5,23.00-00.00 aralığında trafik,B231210075 14 gün,1,7998,istek,toplu_is.py terminal çıktısı
+Z5,/yardim 5xx adedi,B231210075 14 gün,1,361,hata,toplu_is.py terminal çıktısı
+Z7,/yardim 5xx sürüm 0,B231210075 Delta deney kopyası,1,361,hata,web_log_delta_surumu.py terminal çıktısı
+Z7,/yardim 5xx sürüm 1,B231210075 Delta deney kopyası,1,0,hata,web_log_delta_surumu.py terminal çıktısı
+Z8,1 dk watermark ile atılan kayıt,Kontrollü gecikme,1,1,kayıt,watermark-deneyi.txt
+Z8,3 dk watermark ile atılan kayıt,Kontrollü gecikme,1,0,kayıt,watermark-deneyi.txt
+Z10,Geçersiz ham kayıt,B231210075,1,57,kayıt,toplu_is.py terminal çıktısı
+Z10,Birebir tekrar,B231210075,1,193,kayıt,toplu_is.py terminal çıktısı
+Z11,50 log/s denemesi en uzun işlem turu,B231210075,1,5439,ms,kirilma-akis.txt
+Z11,500 log/s denemesi en uzun işlem turu,B231210075,1,2687,ms,kirilma-akis.txt
+Z11,Toparlanma turunda okunan mesaj,B231210075,1,1504,mesaj,kirilma-akis.txt
+Z11,Toparlanma işlem turu süresi,B231210075,1,5137,ms,kirilma-akis.txt
+Z6,Elasticsearch sıralı HTTP araması p50,B231210075,100,2.34,ms,rapor-elasticsearch.txt
+Z6,Elasticsearch sıralı HTTP araması p99,B231210075,100,3.76,ms,rapor-elasticsearch.txt
+Z3,IP anahtarında en dolu bölüm bölü ortalama,B231210075 13992 mesaj,1,1.624,oran,rapor-kafka-bolum.txt
+Z3,IP ve yol anahtarında en dolu bölüm bölü ortalama,B231210075 13992 mesaj,1,1.063,oran,rapor-kafka-bolum.txt
+Z8,Yüzde 1 geç veri ile watermark tarafından atılan,Kontrollü 100 kayıt 3 dk,1,0,kayıt,watermark-deneyi.txt ve paylaşılan terminal çıktısı
+Z8,Yüzde 1 geç veri ile watermark tarafından atılan,Kontrollü 100 kayıt 3 dk,2,0,kayıt,watermark-deneyi.txt
+Z8,Yüzde 50 geç veri ile watermark tarafından atılan,Kontrollü 100 kayıt 3 dk,1,0,kayıt,watermark-deneyi.txt ve paylaşılan terminal çıktısı
+Z8,Yüzde 50 geç veri ile watermark tarafından atılan,Kontrollü 100 kayıt 3 dk,2,0,kayıt,watermark-deneyi.txt
+Z8,Canli yanit suresi ilk ozetinin gorulme suresi,B231210075 kontrollu 20 log,1,10.23,s,rapor-canli-olcum.txt
+Z8,Canli yanit suresi sayim farki,B231210075 kontrollu 20 log,1,0,kayıt,rapor-canli-olcum.txt

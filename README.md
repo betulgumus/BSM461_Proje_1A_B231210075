@@ -262,3 +262,96 @@ Kit **tek bilgisayarda** çalışmak için sadeleştirildi. Gerçek bir sistemde
 - Spark `local[*]` kipinde: sürücü ve yürütücüler aynı süreçte; gerçek küme yok (H6).
 - Elasticsearch **tek düğüm, replika 0**: küme sarı ya da yeşil görünür, ama kopyası yoktur (H8, H3).
 - Güvenlik **kapalı**: şifre ve TLS yok. Asla internete açık bir makinede böyle çalıştırmayın.
+
+## B231210075 web logları mimarisi
+
+Docker Desktop 4.100.1 ve Compose, servisleri aynı bilgisayarda çalıştırır. Üretici, anlık ve geçmiş veri için ayrı komutlarla çalıştırılır. Akış, her 10 saniyede beş dakikalık hata ve yanıt süresi özetlerini günceller. Toplu iş Türkiye saatine göre trafik ve 5xx adetlerini hesaplar.
+
+```mermaid
+flowchart LR
+    kaynak["E-ticaret istekleri (sentetik)"] --> uretici["Log üreticisi · Python 3.12 / kit 2"]
+    uretici -->|anlık JSON| kafka["Kafka 4.0.0 · 4 bölüm"]
+    kafka --> akis["Spark 3.5.3 · Structured Streaming"]
+    akis --> es["Elasticsearch 8.15.3 · iki özet indeksi"]
+    es --> kibana["Kibana 8.15.3 · Discover"]
+    uretici -->|geçmiş JSONL| s3["SeaweedFS 4.48 · S3"]
+    s3 --> toplu["Spark 3.5.3 · toplu iş"]
+    toplu -->|Parquet / Delta Lake 3.2.1| s3
+    akis -->|kayıt noktaları| s3
+    toplu --> tablolar["Saatlik trafik ve sayfa bazında 5xx"]
+```
+
+| Bağlantı | Yerel kopya ve sıra | Bağlantı kesilirse | Üretim tasarımı |
+|---|---|---|---|
+| İstek → üretici | Tek üretici. Global sıra garantisi yok. | Üretici çalışmayı durdurursa yeni sentetik kayıt oluşmaz. | Gerçek kaynaktan toplamada kalıcı tampon ve olay kimliği kullanılır. |
+| Üretici → Kafka | Tek broker, bölüm başına bir kopya. Sıra bölüm içinde. | Broker erişilemezse gönderim yeniden denenebilir. Broker diski kaybolursa tek kopya risk altında. | Üç broker, üç kopya, en az iki eşzamanlı kopya ve `acks=all`. |
+| Kafka → Spark akışı | Kafka kaydı tek kopya. Spark bölüm ofsetlerine göre okur, hesap olay zamanına göre gruplanır. | Spark kapalıyken Kafka mesajları saklama süresi boyunca tutar. Spark kayıt noktasından devam eder. | Otomatik yeniden başlatma ve bölüm bazında birikme takibi. |
+| Spark akışı → S3 kayıt noktası | Tek SeaweedFS düğümü. İki Spark işinin kayıt noktaları ayrı. | Depoya erişim kesilirse Spark'ın ilerlemesi güvenli biçimde kaydedilemez. | Çoğaltılmış nesne deposu ve her kayıt noktası için tek etkin yazıcı. |
+| Spark akışı → Elasticsearch | Tek Elasticsearch düğümü. Özetler pencere veya pencere ve sayfa kimliğiyle güncellenir. Global yayın sırası yok. | Yazma hatası işlem turunu başarısız kılabilir. Yeniden yazma aynı kimlikteki belgeyi günceller. | Replikalı indeksler, başarısız yazma takibi ve gecikme ölçümü. |
+| Elasticsearch → Kibana | Kibana kaynağı Elasticsearch'ten sorgular. Gösterim sırası sorgudaki sıralamaya bağlı. | Elasticsearch erişilemezse Kibana güncel veriyi sorgulayamaz. | Çok düğümlü servis, TLS, kimlik doğrulama ve sağlık izlemesi. |
+| Üretici → S3 → Spark toplu iş | Tek nesne deposu. Dosyalar tarihe göre ayrılır. Dosyalar arasında genel olay sırası yok. | Yeni dosya yükleme veya dosya okuma başarısız olabilir. | Çoğaltma, yeniden deneme ve tamamlanan girdilerin kaydı. |
+| Spark toplu iş → S3 ve terminal | Parquet ve Delta aynı depoda tutulur. Delta tablo işlemleri sürümlenir. Sorgu çıktısı belirtilen alanlara göre sıralanır. | Yazma yarıda kalabilir. Delta'da başarılı işlem kaydı oluşmadıysa önceki sürüm geçerli kalır. | Çoğaltılmış depolama, yazma denetimi ve tablo geçmişi için saklama politikası. |
+
+Yerel ortamda servisler tek makinededir ve servisler arası güvenlik ayarları geliştirme amaçlı sadeleştirilmiştir. Yeniden başlatma deneyinde Kafka'da bekleyen 1.504 mesajın işlenmesi doğrulandı. Aynı Kafka verisindeki dört birebir tekrar canlı sayaçlara dahil oldu. Elasticsearch'teki sabit özet kimliği, bir özetin yeniden yazılmasını yönetir. Uçtan uca tekil olay garantisi için ayrıca olay kimliği ve tekrar ayıklama gerekir.
+
+## B231210075 projesini yeniden çalıştırma
+
+Docker Desktop'ın Linux motorunu başlatın. Aşağıdaki Windows PowerShell komutlarını deponun kökünde çalıştırın.
+
+```powershell
+docker version
+docker compose --profile pano up -d --wait
+docker compose exec -T araclar python araclar/dogrula.py
+docker compose exec -T spark spark-submit is/dogrula_spark.py
+```
+
+`s3-kur` kovaları hazırladıktan sonra başarıyla kapanır. Bu projede SeaweedFS sağlık kontrolü IPv4 döngü adresine bağlanır. Spark ve Python araçları kova kurulumunun başarıyla bitmesini bekler.
+
+### Geçmiş veri ve deneyler
+
+```powershell
+docker compose exec -T araclar python araclar/senaryo.py --grup B231210075 --sablon log
+docker compose exec -T araclar python araclar/uretici.py --sablon log --grup B231210075 --toplu 100000 --gun 14 --ayri-grup
+docker compose exec -T spark spark-submit is/toplu_is.py --sablon log --grup B231210075
+docker compose exec -T araclar python araclar/web_log_olcek.py --grup B231210075 --satir 100000
+docker compose exec -T spark spark-submit is/web_log_bicim_olcumu.py --grup B231210075
+docker compose exec -T spark spark-submit is/web_log_delta_surumu.py --grup B231210075
+docker compose exec -T spark spark-submit is/web_log_watermark_deneyi.py
+```
+
+Grup verisi daha önce üretilmişse üretici adımını atlayın. Ölçek komutundaki `--satir` değerini toplu işin bildirdiği ham satır sayısıyla eşleştirin. Üretici günleri çalıştırma tarihine göre seçer. Teslimde raporlanan ölçüm 14–27 Kasım 2026 verisiyle alındı. Ölçümler ve deney çıktıları `kanit/` klasöründe durur.
+
+### Canlı veri ve Kibana
+
+İki ayrı PowerShell penceresinde, her birinde bir analiz başlatın:
+
+```powershell
+.\canli-akisi-baslat.ps1 -Analiz hata-orani -GrupKodu B231210075
+.\canli-akisi-baslat.ps1 -Analiz yanit-suresi -GrupKodu B231210075
+```
+
+Üçüncü pencerede gruba özel logları gönderin:
+
+```powershell
+docker compose exec -T araclar python araclar/uretici.py --sablon log --grup B231210075 --konu web-loglari-b231210075 --hiz 50 --sure 30
+```
+
+Kibana Discover'da `web-loglari-hata-orani-b231210075` ve `web-loglari-yanit-suresi-b231210075` için iki veri görünümü oluşturun. İkisinde de zaman alanı olarak `baslangic_utc` seçin. Hata oranı görünümünde `toplam_istek`, `hata_5xx` ve `hata_yuzdesi` alanlarını gösterin. Yanıt süresi görünümünde `yol`, `ortalama_sure_ms` ve `toplam_istek` sütunlarını ekleyin ve süreye göre azalan sıralayın.
+
+Spark işlerinin ikisini de kesin olarak durdurmak için `docker compose stop spark` kullanın. Yeniden başlatmadan önce aynı kayıt noktasını kullanan iki Spark işi açık bırakmayın. Başlatma betiği servisleri açar ve analizi mevcut kayıt noktasından sürdürür.
+
+### Rapor için ek ölçümler
+
+Grup Parquet çıktısını ürettikten sonra boyut tablosu join planlarını, sorgu sürelerini ve sıkıştırma ölçümlerini kaydedin:
+
+```powershell
+docker compose exec -T spark spark-submit is/web_log_rapor_olcum.py --grup B231210075 | Tee-Object -FilePath kanit/rapor-spark-ek.txt
+```
+
+Grup yanıt süresi indeksi oluştuğunda Elasticsearch eşlemesini, örnek arama ve toplama sorgusunu ve yerel HTTP gecikmesini kaydedin:
+
+```powershell
+docker compose exec -T araclar python araclar/web_log_elastic_olcum.py --grup B231210075 | Tee-Object -FilePath kanit/rapor-elasticsearch.txt
+```
+
+İkinci ölçüm tek istemcinin sıralı sorgularını kullanır. Eşzamanlı istekler altında senaryo kartındaki p99 hedefini değerlendirmek için ayrıca yük ölçümü gerekir.

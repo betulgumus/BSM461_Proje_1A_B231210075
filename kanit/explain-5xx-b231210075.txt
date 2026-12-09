@@ -1,0 +1,38 @@
+B231210075 · 14 günlük grup verisi
+Komut: docker compose exec -T spark spark-submit is/toplu_is.py --sablon log --grup B231210075
+Öğrencinin paylaştığı Spark terminal çıktısından seçili satırlar:
+
+== Physical Plan ==
+AdaptiveSparkPlan (8)
++- TakeOrderedAndProject (7)
+   +- HashAggregate (6)
+      +- Exchange (5)
+         +- HashAggregate (4)
+            +- Project (3)
+               +- Filter (2)
+                  +- Scan parquet  (1)
+
+(1) Scan parquet
+Output [3]: [yol#801, durum#802, tarih#806]
+Batched: true
+Location: PreparedDeltaFileIndex [s3a://tablolar/log-B231210075]
+PushedFilters: [IsNotNull(durum), GreaterThanOrEqual(durum,500), LessThanOrEqual(durum,599)]
+ReadSchema: struct<yol:string,durum:int>
+
+(4) HashAggregate
+Keys [1]: [yol#801]
+Functions [1]: [partial_count(1)]
+
+(5) Exchange
+Arguments: hashpartitioning(yol#801, 8), ENSURE_REQUIREMENTS, [plan_id=757]
+
+(6) HashAggregate
+Keys [1]: [yol#801]
+Functions [1]: [count(1)]
+
+(7) TakeOrderedAndProject
+Arguments: 10, [hata_5xx#841L DESC NULLS LAST, yol#801 ASC NULLS FIRST], [yol#801, hata_5xx#841L]
+
+(8) AdaptiveSparkPlan
+Output [2]: [yol#801, hata_5xx#841L]
+Arguments: isFinalPlan=false
