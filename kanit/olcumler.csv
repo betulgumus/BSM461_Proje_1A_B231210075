@@ -35,3 +35,13 @@ Z8,Yüzde 50 geç veri ile watermark tarafından atılan,Kontrollü 100 kayıt 3
 Z8,Yüzde 50 geç veri ile watermark tarafından atılan,Kontrollü 100 kayıt 3 dk,2,0,kayıt,watermark-deneyi.txt
 Z8,Canli yanit suresi ilk ozetinin gorulme suresi,B231210075 kontrollu 20 log,1,10.23,s,rapor-canli-olcum.txt
 Z8,Canli yanit suresi sayim farki,B231210075 kontrollu 20 log,1,0,kayıt,rapor-canli-olcum.txt
+Z11,Yeni checkpoint Batch 0 kaydı,B231210075 konsol,1,1631,kayıt,kirilma-yeni-checkpoint.png
+Z11,Yeni checkpoint Batch 0 işlem süresi,B231210075 konsol,1,5433,ms,kirilma-yeni-checkpoint.png
+Z11,Aynı checkpoint tekrarında Batch 2 kaydı,B231210075 konsol,1,5,kayıt,kirilma-ayni-checkpoint.png
+Z11,Aynı checkpoint tekrarında Batch 2 işlem süresi,B231210075 konsol,1,5254,ms,kirilma-ayni-checkpoint.png
+Z11,Aynı checkpoint tekrarında Batch 3 kaydı,B231210075 konsol,1,45,kayıt,kirilma-ayni-checkpoint.png
+Z11,Aynı checkpoint tekrarında Batch 3 işlem süresi,B231210075 konsol,1,1939,ms,kirilma-ayni-checkpoint.png
+Z10,Ham kayıtta eksik alan,B231210075 100000 ham satır,1,79,kayıt,kirli-veri-sayimi.txt
+Z10,Ham kayıtta açık null,B231210075 100000 ham satır,1,103,kayıt,kirli-veri-sayimi.txt
+Z10,Eksik alan nedeniyle filtrede elenen,B231210075 100000 ham satır,1,26,kayıt,kirli-veri-sayimi.txt
+Z10,Açık null nedeniyle filtrede elenen,B231210075 100000 ham satır,1,31,kayıt,kirli-veri-sayimi.txt

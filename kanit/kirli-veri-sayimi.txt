@@ -1,0 +1,14 @@
+Z10 — B231210075 ham JSONL kusur sayımı
+
+Üretici: araclar/uretici.py. Grup B231210075, log şablonu, 100.000 satır, 14 gün, grup kodundan varsayılan tohum. Üreticinin UTC saati 28 Kasım 2026 olarak sabitlenip S3 yazımları yerel bellekte tutuldu. Üretilen tarih bölümleri 14–27 Kasım 2026. Ham JSONL'de beklenen 8 anahtarın her biri için anahtar yokluğu ve açık null ayrı sayıldı. Spark'ın yol ve durum filtresi aynı satırlara uygulandı.
+
+14 dosya | 18.003.957 bayt | 100.000 ham satır
+Eksik alan: 79 satır | filtreden elenen: 26 satır
+Açık null: 103 satır | filtreden elenen: 31 satır
+Toplam elenen: 57 | kalanlarda birebir tekrar: 193 | tekil ve geçerli: 99.750
+
+14 Kasım, satır 1559 — yol anahtarı eksik
+{"olay_zamani":"2026-11-14T17:25:51.295Z","ip":"10.0.247.137","yontem":"GET","durum":404,"bayt":6094,"sure_ms":22.0,"ajan":"Googlebot/2.1"}
+
+14 Kasım, satır 1641 — durum değeri açık null
+{"olay_zamani":"2026-11-14T22:40:24.473Z","ip":"10.160.21.23","yontem":"GET","yol":"/urun/15","durum":null,"bayt":8239,"sure_ms":6.5,"ajan":"Googlebot/2.1"}
